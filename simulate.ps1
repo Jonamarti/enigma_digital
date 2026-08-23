@@ -5,8 +5,9 @@
 #   3. GTKWave (opcional) alternativa clasica
 #
 # Uso:
-#   .\simulate.ps1          -> compila, simula y genera VCD
+#   .\simulate.ps1          -> compila, simula y genera enigma.vcd
 #   .\simulate.ps1 -view    -> ademas abre Surfer (o GTKWave si no existe Surfer)
+#   .\simulate.ps1 -test    -> ejecuta la suite de tests y genera enigma_test.vcd
 #   .\simulate.ps1 -clean   -> limpia archivos generados
 
 param(
@@ -18,6 +19,11 @@ param(
 $ErrorActionPreference = "Stop"
 $ROOT = Split-Path -Parent $MyInvocation.MyCommand.Path
 $SRC  = Join-Path $ROOT "src"
+
+# GHDL escribe la libreria de trabajo (work-obj08.cf) en el directorio actual,
+# no junto al script. Sin esto, los artefactos caen donde el usuario invoque el
+# script y -clean, que solo borra de $ROOT, no los encuentra.
+Set-Location $ROOT
 
 if ($clean) {
   Write-Host "Limpiando archivos generados..." -ForegroundColor Yellow
@@ -45,10 +51,12 @@ if ($test) {
   if ($LASTEXITCODE -ne 0) { exit 1 }
 
   Write-Host "=== Ejecutando tests ..." -ForegroundColor Cyan
-  ghdl -r --std=08 ENIGMA_TB_AUTO
+  # --stop-time es una red de seguridad: el testbench termina solo con
+  # std.env.stop(0), pero si alguna vez se rompe eso, el run no se cuelga.
+  ghdl -r --std=08 ENIGMA_TB_AUTO --vcd="$ROOT\enigma_test.vcd" --stop-time=1ms
   if ($LASTEXITCODE -ne 0) { exit 1 }
 
-  Write-Host "=== Test suite finalizado exitosamente" -ForegroundColor Green
+  Write-Host "=== Test suite finalizado exitosamente (enigma_test.vcd generado)" -ForegroundColor Green
   exit
 }
 
@@ -65,7 +73,7 @@ ghdl -e --std=08 ENIGMA_tb
 if ($LASTEXITCODE -ne 0) { exit 1 }
 
 Write-Host "=== Simulando y generando enigma.vcd ..." -ForegroundColor Cyan
-ghdl -r --std=08 ENIGMA_tb --vcd="$ROOT\enigma.vcd"
+ghdl -r --std=08 ENIGMA_tb --vcd="$ROOT\enigma.vcd" --stop-time=30ns
 if ($LASTEXITCODE -ne 0) { exit 1 }
 
 Write-Host "=== Simulacion completada: enigma.vcd generado" -ForegroundColor Green
@@ -79,8 +87,8 @@ if ($view) {
   } else {
     $gtkwave = Get-Command gtkwave.exe -ErrorAction SilentlyContinue
     if ($gtkwave) {
-      Write-Host "=== Abriendo GTKWave ..." -ForegroundColor Cyan
-      Start-Process gtkwave -ArgumentList "$ROOT\enigma.vcd"
+      Write-Host "=== Abriendo GTKWave con anotaciones ..." -ForegroundColor Cyan
+      Start-Process gtkwave -ArgumentList "$ROOT\enigma.vcd", "-S", "$ROOT\enigma_annotations.tcl"
     } else {
       Write-Host "No se encuentra Surfer ni GTKWave. Instalelos para visualizar." -ForegroundColor Red
       Write-Host "  Surfer:  https://surfer-project.org" -ForegroundColor Yellow

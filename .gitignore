@@ -1,0 +1,13 @@
+﻿# Generated simulation files
+*.vcd
+*.o
+*.cf
+*.exe
+*.gcda
+*.gcno
+
+# Tools (local installs)
+tools/
+
+# Docker build cache
+.docker/

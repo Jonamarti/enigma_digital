@@ -1,5 +1,7 @@
 library IEEE;
 use IEEE.std_logic_1164.all;
+use IEEE.numeric_std.all;
+use std.env.all;
 
 entity ENIGMA_tb is
 end ENIGMA_tb;
@@ -20,118 +22,142 @@ architecture arch_ENIGMA_tb of ENIGMA_tb is
       Q2  : inout STD_LOGIC;
       Q1  : inout STD_LOGIC;
       Q0  : inout STD_LOGIC;
-      E   : in  STD_LOGIC;
-      F   : in  STD_LOGIC;
-      G   : in  STD_LOGIC;
-      H   : in  STD_LOGIC;
-      s3  : inout STD_LOGIC;
-      s2  : inout STD_LOGIC;
-      s1  : inout STD_LOGIC;
-      s0  : inout STD_LOGIC;
-      ic3 : in  STD_LOGIC;
-      ic2 : in  STD_LOGIC;
-      ic1 : in  STD_LOGIC;
-      ic0 : in  STD_LOGIC;
-      ro3 : inout STD_LOGIC;
-      ro2 : inout STD_LOGIC;
-      ro1 : inout STD_LOGIC;
-      ro0 : inout STD_LOGIC;
-      e3  : in  STD_LOGIC;
-      e2  : in  STD_LOGIC;
-      e1  : in  STD_LOGIC;
-      e0  : in  STD_LOGIC;
-      r3  : inout STD_LOGIC;
-      r2  : inout STD_LOGIC;
-      r1  : inout STD_LOGIC;
-      r0  : inout STD_LOGIC;
-      f3  : out STD_LOGIC;
-      f2  : out STD_LOGIC;
-      f1  : out STD_LOGIC;
-      f0  : out STD_LOGIC
+      msg3: in  STD_LOGIC;
+      msg2: in  STD_LOGIC;
+      msg1: in  STD_LOGIC;
+      msg0: in  STD_LOGIC;
+      sum3: inout STD_LOGIC;
+      sum2: inout STD_LOGIC;
+      sum1: inout STD_LOGIC;
+      sum0: inout STD_LOGIC;
+      rot3: inout STD_LOGIC;
+      rot2: inout STD_LOGIC;
+      rot1: inout STD_LOGIC;
+      rot0: inout STD_LOGIC;
+      ref3: inout STD_LOGIC;
+      ref2: inout STD_LOGIC;
+      ref1: inout STD_LOGIC;
+      ref0: inout STD_LOGIC;
+      inv3: inout STD_LOGIC;
+      inv2: inout STD_LOGIC;
+      inv1: inout STD_LOGIC;
+      inv0: inout STD_LOGIC;
+      out3: out STD_LOGIC;
+      out2: out STD_LOGIC;
+      out1: out STD_LOGIC;
+      out0: out STD_LOGIC
     );
   end component;
 
-  signal E, F, G, H : std_logic;
-  signal s3, s2, s1, s0 : std_logic;
+  signal msg3, msg2, msg1, msg0 : std_logic;
+  signal cnt3, cnt2, cnt1, cnt0 : std_logic;
+  signal sum3, sum2, sum1, sum0 : std_logic;
+  signal rot3, rot2, rot1, rot0 : std_logic;
+  signal ref3, ref2, ref1, ref0 : std_logic;
+  signal inv3, inv2, inv1, inv0 : std_logic;
+  signal out3, out2, out1, out0 : std_logic;
   signal T3, T2, T1, T0 : std_logic;
   signal clk : std_logic := '0';
   signal clr3, clr2, clr1, clr0 : std_logic;
-  signal Q3, Q2, Q1, Q0 : std_logic;
-  signal e3, e2, e1, e0 : std_logic;
-  signal r3, r2, r1, r0 : std_logic;
-  signal ic3, ic2, ic1, ic0 : std_logic;
-  signal ro3, ro2, ro1, ro0 : std_logic;
-  signal f3, f2, f1, f0 : std_logic;
+
+  -- Valores decodificados (para VCD legible)
+  signal msg_int, cnt_int, sum_int, rot_int, ref_int, inv_int, out_int : integer;
+
+  -- Decodifica cuatro bits a entero; devuelve -1 si algun bit es metavalor.
+  function decode (b3, b2, b1, b0 : std_logic) return integer is
+    variable v : std_logic_vector(3 downto 0);
+  begin
+    v := b3 & b2 & b1 & b0;
+    if is_x(v) then
+      return -1;
+    end if;
+    return to_integer(unsigned(v));
+  end function;
 
 begin
+
+  -- Conversion de buses de 4 bits a enteros (para un VCD legible).
+  -- Antes del reset los buses valen 'U', asi que se decodifican como -1
+  -- en lugar de llamar a to_integer, que emitiria un aviso de metavalor.
+  msg_int <= decode(msg3, msg2, msg1, msg0);
+  cnt_int <= decode(cnt3, cnt2, cnt1, cnt0);
+  sum_int <= decode(sum3, sum2, sum1, sum0);
+  rot_int <= decode(rot3, rot2, rot1, rot0);
+  ref_int <= decode(ref3, ref2, ref1, ref0);
+  inv_int <= decode(inv3, inv2, inv1, inv0);
+  out_int <= decode(out3, out2, out1, out0);
   haz: ENIGMA port map (
     T3 => T3, T2 => T2, T1 => T1, T0 => T0,
     clk => clk, clr3 => clr3, clr2 => clr2, clr1 => clr1, clr0 => clr0,
-    Q3 => Q3, Q2 => Q2, Q1 => Q1, Q0 => Q0,
-    E => E, F => F, G => G, H => H,
-    s3 => s3, s2 => s2, s1 => s1, s0 => s0,
-    ic3 => ic3, ic2 => ic2, ic1 => ic1, ic0 => ic0,
-    ro3 => ro3, ro2 => ro2, ro1 => ro1, ro0 => ro0,
-    e3 => e3, e2 => e2, e1 => e1, e0 => e0,
-    r3 => r3, r2 => r2, r1 => r1, r0 => r0,
-    f3 => f3, f2 => f2, f1 => f1, f0 => f0
+    Q3 => cnt3, Q2 => cnt2, Q1 => cnt1, Q0 => cnt0,
+    msg3 => msg3, msg2 => msg2, msg1 => msg1, msg0 => msg0,
+    sum3 => sum3, sum2 => sum2, sum1 => sum1, sum0 => sum0,
+    rot3 => rot3, rot2 => rot2, rot1 => rot1, rot0 => rot0,
+    ref3 => ref3, ref2 => ref2, ref1 => ref1, ref0 => ref0,
+    inv3 => inv3, inv2 => inv2, inv1 => inv1, inv0 => inv0,
+    out3 => out3, out2 => out2, out1 => out1, out0 => out0
   );
 
   -- Ecuaciones de excitacion del contador BCD 0-9
-  -- T3 = (Q3 & Q0) | (Q2 & Q1 & Q0)
-  -- T2 = Q1 & Q0
-  -- T1 = not Q3 & Q0
-  -- T0 = 1
-  T3 <= (Q3 and Q0) or (Q2 and Q1 and Q0);
-  T2 <= (Q1 and Q0);
-  T1 <= (not Q3 and Q0);
+  T3 <= (cnt3 and cnt0) or (cnt2 and cnt1 and cnt0);
+  T2 <= (cnt1 and cnt0);
+  T1 <= (not cnt3 and cnt0);
   T0 <= '1';
 
-  -- Generador de reloj: periodo 2 ns
-  clk <= not clk after 1 ns;
-
   process begin
-    -- Estado inicial: todo a 0, contador reseteado
-    E <= '0'; F <= '0'; G <= '0'; H <= '0';
-    clr3 <= '1'; clr2 <= '1'; clr1 <= '1'; clr0 <= '1';
-    ic3 <= '0'; ic2 <= '0'; ic1 <= '0'; ic0 <= '0';
-    e3  <= '0'; e2  <= '0'; e1  <= '0'; e0  <= '0';
-    wait for 2 ns;
+    -- Paso 1: Todo indefinido
+    msg3 <= 'X'; msg2 <= 'X'; msg1 <= 'X'; msg0 <= 'X';
+    clk <= 'X';
+    clr3 <= 'X'; clr2 <= 'X'; clr1 <= 'X'; clr0 <= 'X';
+    wait for 0.00001 ns;
 
-    -- Quitar reset: el contador empieza desde 0
+    -- Paso 2: clr=0, clk=0, input=0
+    msg3 <= '0'; msg2 <= '0'; msg1 <= '0'; msg0 <= '0';
+    clk <= '0';
     clr3 <= '0'; clr2 <= '0'; clr1 <= '0'; clr0 <= '0';
-    wait for 2 ns;
+    wait for 1 ns;
 
-    -- Test 1: Codificar valor 3 (0011) con contador en 0
-    -- Resultado esperado: f3-f0 debe ser calculado por el circuito
-    E <= '0'; F <= '0'; G <= '1'; H <= '1';
-    wait for 2 ns;
-
-    -- Test 2: Codificar valor 5 (0101) con contador en 1 (tras 1 ciclo de reloj)
-    E <= '0'; F <= '1'; G <= '0'; H <= '1';
-    wait for 2 ns;
-
-    -- Test 3: Codificar valor 8 (1000) con contador en 2
-    E <= '1'; F <= '0'; G <= '0'; H <= '0';
-    wait for 2 ns;
-
-    -- Test 4: Codificar valor 0 (0000) con contador en 3
-    E <= '0'; F <= '0'; G <= '0'; H <= '0';
-    wait for 2 ns;
-
-    -- Test 5: Resetear contador, codificar valor 9 (1001)
+    -- Paso 3: Activar reset
+    msg3 <= '0'; msg2 <= '0'; msg1 <= '0'; msg0 <= '0';
+    clk <= '0';
     clr3 <= '1'; clr2 <= '1'; clr1 <= '1'; clr0 <= '1';
     wait for 1 ns;
+
+    -- Paso 4: Rising edge con clr=1 (reset del contador a 0)
+    msg3 <= '0'; msg2 <= '0'; msg1 <= '0'; msg0 <= '0';
+    clk <= '1';
+    clr3 <= '1'; clr2 <= '1'; clr1 <= '1'; clr0 <= '1';
+    wait for 1 ns;
+
+    -- Secuencia de entrada: 0, 1, 2, ..., 9
+    for i in 0 to 9 loop
+      -- Setup: clk=0, aplicar input i
+      msg3 <= to_unsigned(i, 4)(3);
+      msg2 <= to_unsigned(i, 4)(2);
+      msg1 <= to_unsigned(i, 4)(1);
+      msg0 <= to_unsigned(i, 4)(0);
+      clk <= '0';
+      clr3 <= '0'; clr2 <= '0'; clr1 <= '0'; clr0 <= '0';
+      wait for 1 ns;
+
+      -- Capture: clk=1, contador avanza
+      msg3 <= to_unsigned(i, 4)(3);
+      msg2 <= to_unsigned(i, 4)(2);
+      msg1 <= to_unsigned(i, 4)(1);
+      msg0 <= to_unsigned(i, 4)(0);
+      clk <= '1';
+      clr3 <= '0'; clr2 <= '0'; clr1 <= '0'; clr0 <= '0';
+      wait for 1 ns;
+    end loop;
+
+    -- Paso final: Lectura
+    msg3 <= '0'; msg2 <= '0'; msg1 <= '0'; msg0 <= '0';
+    clk <= '0';
     clr3 <= '0'; clr2 <= '0'; clr1 <= '0'; clr0 <= '0';
-    E <= '1'; F <= '0'; G <= '0'; H <= '1';
-    wait for 2 ns;
+    wait for 1 ns;
 
-    -- Test 6: Codificar valor 3 (0011) con contador en 1
-    E <= '0'; F <= '0'; G <= '1'; H <= '1';
-    wait for 2 ns;
-
-    assert false report "Fin de la simulacion. Ver enigma.vcd con Surfer o GTKWave."
+    report "Fin de la simulacion. Ver enigma.vcd con Surfer o GTKWave."
       severity note;
-    wait;
+    std.env.stop(0);
   end process;
 end arch_ENIGMA_tb;
